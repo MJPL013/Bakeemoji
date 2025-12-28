@@ -138,12 +138,7 @@ src/
 | Edge TTS | en-GB-MaisieNeural | British child accent |
 | Coqui TTS | Various | Local, customizable (WIP) |
 
-## 📊 Performance
 
-| Metric | Fresh Generation | Cached |
-|--------|-----------------|--------|
-| Time | 20-30 seconds | <500ms |
-| Cost | ~$0.17 | ~$0.001 |
 
 ## 🛡️ Safety
 
@@ -153,6 +148,4 @@ All generated content passes through:
 3. Age-appropriate vocabulary checks
 4. Automatic sanitization of flagged words
 
-## 📝 License
 
-MIT
