@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home — Bakeemoji</title>
+    <meta name="description"
+        content="Your Bakeemoji dashboard. Create new stories, explore your word garden, and revisit past adventures.">
+    <link rel="icon" type="image/png" href="./32x32favicon.png">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+
+<body>
+    <div id="navHeader"></div>
+
+    <main class="dashboard-page page-content">
+        <div class="container">
+            <!-- Welcome -->
+            <div class="welcome-section" id="welcomeSection"></div>
+
+            <!-- Create Story CTA -->
+            <a href="/create-story.html" class="create-story-hero">
+                <div class="icon">✨</div>
+                <h3>Create a New Story</h3>
+                <p>Pick your emojis, choose your adventure!</p>
+            </a>
+
+            <!-- Word Garden Widget -->
+            <div class="card word-garden-widget" id="wordGardenWidget" style="display:none">
+                <div class="word-garden-header">
+                    <h4>🌱 Word Garden</h4>
+                    <a href="/profile.html#word-garden" style="font-size:.85rem;font-weight:700">See All Words →</a>
+                </div>
+                <div class="word-pills" id="recentWords"></div>
+            </div>
+
+            <!-- Recent Stories -->
+            <div class="section" id="recentStoriesSection" style="display:none">
+                <h3 class="section-title">📚 Recent Stories</h3>
+                <div class="stories-scroll" id="recentStories"></div>
+            </div>
+
+            <!-- Story Categories -->
+            <div class="section">
+                <h3 class="section-title">🗂️ Story Types</h3>
+                <div class="category-grid">
+                    <div class="card category-card">
+                        <div class="emoji">📖</div>
+                        <h4>Classic Story</h4>
+                        <p>A beginning, middle, and end crafted from your emojis.</p>
+                        <a href="/create-story.html" class="btn btn-secondary"
+                            style="font-size:.85rem;padding:.5rem 1rem">Try It</a>
+                    </div>
+                    <div class="card category-card">
+                        <div class="emoji">🔀</div>
+                        <h4>Choice Story</h4>
+                        <p>You decide what happens next at key moments.</p>
+                        <a href="/create-story.html" class="btn btn-secondary"
+                            style="font-size:.85rem;padding:.5rem 1rem">Try It</a>
+                    </div>
+                    <div class="card category-card">
+                        <div class="emoji">🏗️</div>
+                        <h4>Build-As-You-Go</h4>
+                        <p>Add new emojis as the story unfolds.</p>
+                        <a href="/create-story.html" class="btn btn-secondary"
+                            style="font-size:.85rem;padding:.5rem 1rem">Try It</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { requireAuth, renderNavHeader, getActiveChildProfile } from './js/auth.js';
+        import { getRecentStories, getWordGarden } from './js/profile.js';
+        import { getWords, getGrowthEmoji } from './js/word-garden.js';
+
+        const session = await requireAuth();
+        if (!session) throw new Error('Not authenticated');
+
+        await renderNavHeader();
+
+        const child = await getActiveChildProfile();
+        if (!child) { window.location.href = '/select-profile.html'; throw new Error('No active profile'); }
+
+        // Welcome message
+        const hour = new Date().getHours();
+        let greeting = 'Hey';
+        let msg = 'What story shall we create today?';
+        if (hour < 12) { greeting = 'Good morning'; msg = 'Ready for a new adventure?'; }
+        else if (hour < 17) { greeting = 'Hey'; msg = 'What story shall we create today?'; }
+        else { greeting = 'Good evening'; msg = 'Time for one more story before bed?'; }
+
+        document.getElementById('welcomeSection').innerHTML = `
+      <div class="avatar-circle avatar-circle-lg" style="background:${child.avatar_color}22;border:3px solid ${child.avatar_color}">${child.avatar_character}</div>
+      <div class="welcome-text">
+        <h2>${greeting}, ${child.name}!</h2>
+        <p>${msg}</p>
+      </div>`;
+
+        // Word Garden Widget
+        try {
+            const words = await getWords(child.id);
+            if (words.length > 0) {
+                const widget = document.getElementById('wordGardenWidget');
+                widget.style.display = 'block';
+                const recent = words.slice(0, 3);
+                document.getElementById('recentWords').innerHTML =
+                    `<span class="word-pill">🌱 ${words.length} words collected</span>` +
+                    recent.map(w => `<span class="word-pill">${getGrowthEmoji(w.growth_stage)} ${w.word}</span>`).join('');
+            }
+        } catch (e) { console.error(e); }
+
+        // Recent Stories
+        try {
+            const stories = await getRecentStories(child.id, 3);
+            if (stories.length > 0) {
+                document.getElementById('recentStoriesSection').style.display = 'block';
+                document.getElementById('recentStories').innerHTML = stories.map(s => {
+                    const storyData = s.story_data;
+                    const title = storyData?.metadata?.title || 'Untitled Story';
+                    const emojis = (s.emojis || []).join(' ');
+                    const date = new Date(s.created_at).toLocaleDateString();
+                    const badgeClass = s.completed ? 'completed' : 'in-progress';
+                    const badgeText = s.completed ? '✓ Completed' : '📖 In Progress';
+                    const typeIcons = { classic: '📖', choice: '🔀', build: '🧩' };
+                    const typeLabels = { classic: 'Classic', choice: 'Choice', build: 'Build' };
+                    const cat = s.story_category || 'classic';
+                    const typePillClass = cat === 'choice' ? 'choice' : cat === 'build' ? 'build' : '';
+                    return `
+            <a href="/story.html?id=${s.id}" class="story-card">
+              <div class="story-card-emojis">${emojis || '📖'}</div>
+              <div class="story-card-title">${title}</div>
+              <div class="story-card-meta">${date} · ${s.theme || 'adventure'}</div>
+              <div class="story-card-badge ${badgeClass}">${badgeText}</div>
+              <div class="story-type-pill ${typePillClass}">${typeIcons[cat] || '📖'} ${typeLabels[cat] || 'Classic'}</div>
+            </a>`;
+                }).join('');
+            }
+        } catch (e) { console.error(e); }
+    </script>
+</body>
+
+</html>

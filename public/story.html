@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Story — Bakeemoji</title>
+    <link rel="icon" type="image/png" href="./32x32favicon.png">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+
+<body>
+    <div id="navHeader"></div>
+
+    <div class="page-content" style="max-width:var(--max-w);margin:0 auto;padding:2rem 1rem">
+        <!-- Emoji Trail (Build mode) -->
+        <div class="emoji-trail" id="emojiTrail" style="display:none"></div>
+
+        <!-- Story Timeline -->
+        <div id="storyTimeline" class="story-timeline"></div>
+
+        <!-- Choice UI (injected dynamically) -->
+        <div id="choiceContainer"></div>
+
+        <!-- Add Emoji Tray (Build mode) -->
+        <div id="addEmojiTray" style="display:none"></div>
+
+        <!-- Audio Player -->
+        <div class="audio-player card" id="audioSection" style="display:none">
+            <audio id="audioPlayer"></audio>
+            <div style="display:flex;align-items:center;gap:1rem">
+                <button class="play-btn" id="playBtn">▶</button>
+                <div class="scrubber" id="scrubber"
+                    style="flex:1;height:6px;background:#E5E7EB;border-radius:3px;cursor:pointer;position:relative">
+                    <div class="scrubber-fill" id="scrubberFill"
+                        style="height:100%;border-radius:3px;background:linear-gradient(90deg,var(--primary),var(--secondary));width:0;transition:width .1s">
+                    </div>
+                </div>
+                <span style="font-size:.8rem;font-weight:700;color:var(--text-secondary)">
+                    <span id="currentTime">00:00</span> / <span id="duration">00:00</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Vocabulary Panel -->
+        <div class="card" id="vocabPanel" style="display:none;margin-top:1rem">
+            <h4 style="margin-bottom:.75rem">📚 New Words</h4>
+            <div id="vocabList" class="word-pills"></div>
+        </div>
+
+        <!-- Reflection Prompt (injected after celebration) -->
+        <div id="reflectionContainer"></div>
+
+        <!-- Completion Button -->
+        <div style="text-align:center;margin-top:2rem" id="completionArea">
+            <button class="btn btn-gradient btn-lg" id="completeBtn" style="display:none">✅ I finished reading!</button>
+        </div>
+    </div>
+
+    <!-- Celebration Overlay (injected dynamically) -->
+    <div id="celebrationRoot"></div>
+
+    <script type="module">
+        import { requireAuth, renderNavHeader, getActiveChildProfileId } from './js/auth.js';
+        import { loadStory, displayStory, setupAudioPlayer, markStoryCompleted, generateStory, saveStory, saveEmotionReflection } from './js/story.js';
+        import { getChildProfile } from './js/profile.js';
+
+        const session = await requireAuth();
+        if (!session) throw new Error('Not authenticated');
+        await renderNavHeader();
+
+        const params = new URLSearchParams(window.location.search);
+        const storyId = params.get('id');
+        if (!storyId) { window.location.href = '/home.html'; throw new Error('No story ID'); }
+
+        const record = await loadStory(storyId);
+        const story = record.story_data;
+        const storyCategory = record.story_category || 'classic';
+        const emojis = record.emojis || [];
+
+        // Get child profile for celebration
+        const childId = getActiveChildProfileId();
+        let childProfile = null;
+        try { childProfile = await getChildProfile(childId); } catch (e) { console.warn(e); }
+
+        const heroName = childProfile?.story_character_name || childProfile?.name || 'You';
+        const childAvatar = childProfile?.avatar_character || '🧁';
+        const childName = childProfile?.name || 'You';
+
+        // ---- Route by story type ----
+        if (storyCategory === 'choice') {
+            initChoiceMode(story, emojis, record);
+        } else if (storyCategory === 'build') {
+            initBuildMode(story, emojis, record);
+        } else {
+            initClassicMode(story, emojis, record);
+        }
+
+        // ===== CLASSIC MODE =====
+        function initClassicMode(story, emojis, record) {
+            displayStory(story, document.getElementById('storyTimeline'), emojis);
+            setupAudio(story);
+            setupVocab(story);
+            setupCompletion(record);
+        }
+
+        // ===== CHOICE MODE =====
+        function initChoiceMode(story, emojis, record) {
+            const segments = story.segments || [];
+            const choices = [];
+            let currentSegIdx = 0;
+
+            // Choice emojis for simulated choices
+            const CHOICE_EMOJIS = [
+                { optionA: { emoji: '🗝️', label: 'Try the key' }, optionB: { emoji: '🧙', label: 'Ask the wizard' } },
+                { optionA: { emoji: '🌟', label: 'Follow the light' }, optionB: { emoji: '🌊', label: 'Explore the cave' } },
+                { optionA: { emoji: '🦁', label: 'Be brave' }, optionB: { emoji: '🦋', label: 'Be clever' } },
+            ];
+
+            function showSegment(idx) {
+                const timeline = document.getElementById('storyTimeline');
+                const segment = segments[idx];
+                if (!segment) return;
+
+                const segHtml = buildSegmentHtml(segment, idx, emojis[idx % emojis.length] || '📖');
+                timeline.insertAdjacentHTML('beforeend', segHtml);
+
+                // If not the last segment, show choice after a short delay
+                if (idx < segments.length - 1 && idx < 3) {
+                    setTimeout(() => showChoice(idx), 1500);
+                } else {
+                    // Final segment — show path summary + completion
+                    setupAudio(story);
+                    setupVocab(story);
+                    setTimeout(() => showPathSummary(choices, emojis), 800);
+                    setupCompletion(record);
+                }
+            }
+
+            function showChoice(segIdx) {
+                const choiceData = CHOICE_EMOJIS[segIdx % CHOICE_EMOJIS.length];
+                const container = document.getElementById('choiceContainer');
+                container.innerHTML = `
+          <div class="choice-overlay" id="choiceOverlay">
+            <div class="choice-card">
+              <div class="choice-question">What should ${heroName} do next?</div>
+              <div class="choice-options">
+                <div class="choice-option-btn" data-choice="A">
+                  <div class="emoji">${choiceData.optionA.emoji}</div>
+                  <div class="label">${choiceData.optionA.label}</div>
+                </div>
+                <div class="choice-option-btn" data-choice="B">
+                  <div class="emoji">${choiceData.optionB.emoji}</div>
+                  <div class="label">${choiceData.optionB.label}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+                container.querySelectorAll('.choice-option-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        btn.classList.add('chosen');
+                        const choice = btn.dataset.choice;
+                        const choiceEmoji = choice === 'A' ? choiceData.optionA.emoji : choiceData.optionB.emoji;
+                        choices.push({ segment: segIdx + 1, choice, emoji: choiceEmoji });
+
+                        setTimeout(() => {
+                            container.innerHTML = '';
+                            currentSegIdx++;
+                            showSegment(currentSegIdx);
+                        }, 800);
+                    });
+                });
+            }
+
+            showSegment(0);
+        }
+
+        function showPathSummary(choices, emojis) {
+            if (choices.length === 0) return;
+            const container = document.getElementById('choiceContainer');
+            const trailHtml = choices.map((c, i) =>
+                `<div class="path-node"><div class="path-node-emoji">${c.emoji}</div><div class="path-node-label">Choice ${i + 1}</div></div>` +
+                (i < choices.length - 1 ? '<div class="path-arrow">→</div>' : '')
+            ).join('');
+
+            container.innerHTML = `
+        <div class="story-path-summary card">
+          <div class="story-path-title">🗺️ Your Story Path</div>
+          <div class="story-path-trail">${trailHtml}</div>
+        </div>`;
+        }
+
+        // ===== BUILD MODE =====
+        function initBuildMode(story, emojis, record) {
+            const segments = story.segments || [];
+            const emojiTrailEl = document.getElementById('emojiTrail');
+            emojiTrailEl.style.display = 'flex';
+            const allEmojis = [...emojis];
+            let currentSeg = 0;
+
+            const THEME_EMOJIS = {
+                adventure: ['🗺️', '⛰️', '🏰', '🌋', '🧭', '🏴‍☠️', '🦅', '🌟', '🗡️', '⚡', '🌊', '🔮'],
+                friendship: ['💕', '🫂', '🎉', '🎁', '🌈', '🌻', '🎵', '🍰', '✨', '🧸', '🎠', '📮'],
+                mystery: ['🔍', '🕵️', '🗝️', '🌙', '👁️', '🦇', '🕯️', '📜', '💎', '🕸️', '🎭', '⏳'],
+                fantasy: ['🧙', '🐉', '🦄', '👑', '🌟', '🔮', '🏰', '🧚', '🌲', '💫', '🦋', '⚔️'],
+            };
+
+            function updateTrail() {
+                emojiTrailEl.innerHTML = allEmojis.map((e, i) =>
+                    `<span class="emoji-trail-item">${e}</span>` +
+                    (i < allEmojis.length - 1 ? '<span class="emoji-trail-arrow">→</span>' : '')
+                ).join('');
+            }
+
+            function showSegment(idx) {
+                const timeline = document.getElementById('storyTimeline');
+                const segment = segments[idx];
+                if (!segment) return;
+
+                const emo = allEmojis[idx % allEmojis.length] || '📖';
+                const html = buildSegmentHtml(segment, idx, emo);
+                timeline.insertAdjacentHTML('beforeend', html);
+                updateTrail();
+
+                // If we have more segments, show the add-emoji tray
+                if (idx < segments.length - 1) {
+                    showAddEmojiTray(idx);
+                } else {
+                    // Reached the end of available segments
+                    setupAudio(story);
+                    setupVocab(story);
+                    setupCompletion(record);
+                }
+            }
+
+            function showAddEmojiTray(segIdx) {
+                const tray = document.getElementById('addEmojiTray');
+                const theme = record.theme || 'adventure';
+                const emojisForTheme = THEME_EMOJIS[theme] || THEME_EMOJIS.adventure;
+
+                let html = `
+          <div class="add-emoji-tray">
+            <div class="tray-prompt">What happens next? Add an emoji to the story! ✨</div>
+            <div class="tray-grid">
+              ${emojisForTheme.map(e => `<div class="tray-emoji" data-emoji="${e}">${e}</div>`).join('')}
+            </div>`;
+
+                if (segIdx >= 3) { // After segment 4+, offer finish
+                    html += `
+            <div class="continue-controls">
+              <button class="btn btn-ghost" id="finishStoryBtn">✅ Finish My Story</button>
+            </div>`;
+                }
+                html += `</div>`;
+                tray.innerHTML = html;
+                tray.style.display = 'block';
+
+                tray.querySelectorAll('.tray-emoji').forEach(el => {
+                    el.addEventListener('click', () => {
+                        const emoji = el.dataset.emoji;
+                        allEmojis.push(emoji);
+                        tray.style.display = 'none';
+                        tray.innerHTML = '<div class="mini-baking"><div class="mini-spinner"></div> Building the next part...</div>';
+                        tray.style.display = 'block';
+
+                        // Show next available segment
+                        setTimeout(() => {
+                            tray.style.display = 'none';
+                            tray.innerHTML = '';
+                            currentSeg++;
+                            if (currentSeg < segments.length) {
+                                showSegment(currentSeg);
+                            } else {
+                                // No more segments available, finish
+                                setupAudio(story);
+                                setupVocab(story);
+                                setupCompletion(record);
+                            }
+                        }, 1500);
+                    });
+                });
+
+                const finishBtn = tray.querySelector('#finishStoryBtn');
+                if (finishBtn) {
+                    finishBtn.addEventListener('click', () => {
+                        tray.style.display = 'none';
+                        // Show remaining segments quickly then complete
+                        const remaining = [];
+                        for (let i = currentSeg + 1; i < segments.length; i++) remaining.push(i);
+                        if (remaining.length > 0) {
+                            const timeline = document.getElementById('storyTimeline');
+                            remaining.forEach(idx => {
+                                const seg = segments[idx];
+                                if (seg) timeline.insertAdjacentHTML('beforeend', buildSegmentHtml(seg, idx, allEmojis[idx % allEmojis.length] || '📖'));
+                            });
+                        }
+                        setupAudio(story);
+                        setupVocab(story);
+                        setupCompletion(record);
+                    });
+                }
+            }
+
+            showSegment(0);
+        }
+
+        // ===== SHARED UTILITIES =====
+        function buildSegmentHtml(segment, idx, emoji) {
+            const words = segment.text.split(/(\s+)/);
+            const wordSpans = words.map((word, wi) => {
+                if (word.trim()) {
+                    const vocabMatch = story?.vocabulary?.find(v => word.toLowerCase().includes(v.word.toLowerCase()));
+                    const vocabClass = vocabMatch ? 'vocab' : '';
+                    return `<span class="word ${vocabClass}" data-segment="${idx}" data-word="${wi}" data-vocab="${vocabMatch?.word || ''}">${word}</span>`;
+                }
+                return word;
+            }).join('');
+
+            return `
+        <div class="story-segment ${idx === 0 ? 'active' : ''}" data-segment="${idx}">
+          <div class="segment-marker">${idx + 1}</div>
+          <div class="segment-content">
+            <div class="segment-text-box">
+              <div class="segment-label">📖 Part ${idx + 1}</div>
+              <p class="segment-text">${wordSpans}</p>
+            </div>
+            <div class="segment-image-box" style="position:relative">
+              <img class="segment-image"
+                src="${segment.imageUrl || `https://via.placeholder.com/280x280/6B46C1/ffffff?text=Scene+${idx + 1}`}"
+                alt="Scene ${idx + 1}"
+                onerror="this.src='https://via.placeholder.com/280x280/6B46C1/ffffff?text=Scene+${idx + 1}'"
+              >
+              <span class="segment-emoji-badge">${emoji}</span>
+            </div>
+          </div>
+        </div>`;
+        }
+
+        function setupAudio(story) {
+            if (story.audioTrack?.url) {
+                document.getElementById('audioSection').style.display = 'block';
+                setupAudioPlayer(story, {
+                    audioPlayer: document.getElementById('audioPlayer'),
+                    playBtn: document.getElementById('playBtn'),
+                    scrubberFill: document.getElementById('scrubberFill'),
+                    currentTimeEl: document.getElementById('currentTime'),
+                    durationEl: document.getElementById('duration'),
+                    scrubberEl: document.getElementById('scrubber'),
+                });
+            }
+        }
+
+        function setupVocab(story) {
+            if (story.vocabulary?.length) {
+                document.getElementById('vocabPanel').style.display = 'block';
+                document.getElementById('vocabList').innerHTML = story.vocabulary.map(v =>
+                    `<span class="word-pill" title="${v.definition || ''}">${v.word}</span>`
+                ).join('');
+
+                // Interactive vocab highlight click
+                document.querySelectorAll('.word.vocab').forEach(w => {
+                    w.addEventListener('click', () => {
+                        const vocabWord = w.dataset.vocab;
+                        const match = story.vocabulary.find(v => v.word === vocabWord);
+                        if (match) alert(`${match.word}: ${match.definition || 'A new word!'}`);
+                    });
+                });
+            }
+        }
+
+        function setupCompletion(record) {
+            if (record.completed) return; // Already completed
+            const btn = document.getElementById('completeBtn');
+            btn.style.display = 'inline-flex';
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                btn.textContent = '🎉 Complete!';
+
+                // Show celebration
+                showCelebration(story);
+
+                // Mark complete (reflection will be saved later if provided)
+                await markStoryCompleted(record.id);
+            });
+        }
+
+        // ---- Celebration Overlay ----
+        function showCelebration(story) {
+            const vocabWords = story.vocabulary || [];
+            const root = document.getElementById('celebrationRoot');
+
+            // Confetti pieces
+            const colors = ['#6B46C1', '#F6836B', '#F5C842', '#14B8A6', '#EC4899', '#3B82F6'];
+            let confettiHtml = '<div class="confetti-container">';
+            for (let i = 0; i < 40; i++) {
+                const color = colors[i % colors.length];
+                const left = Math.random() * 100;
+                const delay = Math.random() * 2;
+                const size = 6 + Math.random() * 8;
+                confettiHtml += `<div class="confetti-piece" style="left:${left}%;background:${color};width:${size}px;height:${size}px;animation-delay:${delay}s;border-radius:${Math.random() > .5 ? '50%' : '2px'}"></div>`;
+            }
+            confettiHtml += '</div>';
+
+            // Word pills
+            const wordPillsHtml = vocabWords.slice(0, 8).map((v, i) =>
+                `<span class="celebration-word-pill" style="animation-delay:${0.5 + i * 0.2}s">🌱 ${v.word}</span>`
+            ).join('');
+
+            root.innerHTML = `
+        ${confettiHtml}
+        <div class="celebration-overlay" id="celebrationOverlay">
+          <div class="celebration-content">
+            <div class="celebration-avatar">${childAvatar}</div>
+            <div class="celebration-title">${childName} finished a story!</div>
+            <div class="celebration-subtitle">Amazing job! 🎉</div>
+            ${vocabWords.length > 0 ? `
+              <div class="celebration-words">${wordPillsHtml}</div>
+              <div class="celebration-subtitle">+${vocabWords.length} words to your Word Garden!</div>
+            ` : ''}
+          </div>
+        </div>`;
+
+            // Dismiss after 4s or on click
+            const overlay = document.getElementById('celebrationOverlay');
+            const dismiss = () => {
+                root.innerHTML = '';
+                showReflection();
+            };
+            overlay.addEventListener('click', dismiss);
+            setTimeout(dismiss, 4000);
+        }
+
+        // ---- Emotion Reflection (Phase 3) ----
+        const EMOTION_TILES = [
+            { id: 'happy', emoji: '😊', en: 'Happy', alt: 'खुश' },
+            { id: 'curious', emoji: '🧐', en: 'Curious', alt: 'जिज्ञासु' },
+            { id: 'brave', emoji: '🦸', en: 'Brave', alt: 'बहादुर' },
+            { id: 'excited', emoji: '🤩', en: 'Excited', alt: 'उत्साहित' },
+            { id: 'nervous', emoji: '😰', en: 'Nervous', alt: 'घबराया' },
+            { id: 'shy', emoji: '😳', en: 'Shy', alt: 'शर्मीला' },
+            { id: 'determined', emoji: '😤', en: 'Determined', alt: 'दृढ़' },
+            { id: 'dreamy', emoji: '✨', en: 'Dreamy', alt: 'सपनीला' },
+        ];
+
+        let selectedEndEmotion = null;
+
+        function showReflection() {
+            const container = document.getElementById('reflectionContainer');
+            // Phase 1: Hero end emotion
+            container.innerHTML = `
+        <div class="emotion-reflection-card">
+          <h3>How did ${heroName} feel at the end? 🎭</h3>
+          <div class="emotion-mini-grid">
+            ${EMOTION_TILES.map(e => `<div class="emotion-mini-tile" data-emotion="${e.id}"><span class="emoji">${e.emoji}</span>${e.en}</div>`).join('')}
+          </div>
+        </div>`;
+
+            container.querySelectorAll('.emotion-mini-tile').forEach(tile => {
+                tile.addEventListener('click', () => {
+                    container.querySelectorAll('.emotion-mini-tile').forEach(t => t.classList.remove('selected'));
+                    tile.classList.add('selected');
+                    selectedEndEmotion = tile.dataset.emotion;
+
+                    // Phase 2: personal connection
+                    setTimeout(() => showConnectionQuestion(), 600);
+                });
+            });
+        }
+
+        function showConnectionQuestion() {
+            const emotionObj = EMOTION_TILES.find(e => e.id === selectedEndEmotion) || { emoji: '✨', en: selectedEndEmotion };
+            const container = document.getElementById('reflectionContainer');
+            container.innerHTML = `
+        <div class="emotion-reflection-card">
+          <h3>Has YOUR heart ever felt ${emotionObj.emoji} ${emotionObj.en.toLowerCase()}?</h3>
+          <div class="connection-btns">
+            <button class="btn btn-primary" id="connYes">Yes, sometimes 💜</button>
+            <button class="btn btn-ghost" id="connNo">Not really</button>
+          </div>
+          <div id="warmMsg"></div>
+        </div>`;
+
+            document.getElementById('connYes').addEventListener('click', async () => {
+                await saveEmotionReflection(storyId, selectedEndEmotion, true);
+                document.getElementById('warmMsg').innerHTML = `<div class="warm-message">That's beautiful! Sharing emotions makes us stronger. ${heroName} would be proud of you! 🌟</div>`;
+                setTimeout(() => showTextReflection(), 2500);
+            });
+
+            document.getElementById('connNo').addEventListener('click', async () => {
+                await saveEmotionReflection(storyId, selectedEndEmotion, false);
+                document.getElementById('warmMsg').innerHTML = `<div class="warm-message">That's okay! Every heart feels things differently. You're wonderful just as you are! 🌈</div>`;
+                setTimeout(() => showTextReflection(), 2500);
+            });
+        }
+
+        function showTextReflection() {
+            const container = document.getElementById('reflectionContainer');
+            container.innerHTML = `
+        <div class="reflection-card">
+          <div class="reflection-title">💭 Time to Think</div>
+          <div class="reflection-question">If you were ${heroName}, what would you have done differently?</div>
+          <textarea class="reflection-textarea" id="reflectionInput" placeholder="Tell us your thoughts..."></textarea>
+          <div class="reflection-actions">
+            <button class="btn btn-ghost" id="reflectionSkip">Skip</button>
+            <button class="btn btn-primary" id="reflectionSave">Save My Thought 💾</button>
+          </div>
+        </div>`;
+
+            document.getElementById('reflectionSkip').addEventListener('click', () => {
+                container.innerHTML = '<p style="text-align:center;color:var(--text-secondary);padding:1rem">✅ Story complete! <a href="/home.html">Back to home</a></p>';
+            });
+
+            document.getElementById('reflectionSave').addEventListener('click', async () => {
+                const text = document.getElementById('reflectionInput').value.trim();
+                if (text) {
+                    await markStoryCompleted(storyId, text);
+                }
+                container.innerHTML = '<p style="text-align:center;color:var(--text-secondary);padding:1rem">✅ Thought saved! <a href="/home.html">Back to home</a></p>';
+            });
+        }
+    </script>
+</body>
+
+</html>

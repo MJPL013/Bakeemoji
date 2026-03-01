@@ -59,7 +59,7 @@ export class LLMGenerationStep implements IPipelineStep {
         try {
             const prompt = this.buildPrompt(context);
             const messages: LLMMessage[] = [
-                { role: 'system', content: this.getSystemPrompt(context.request.ageGroup) },
+                { role: 'system', content: this.getSystemPrompt(context.request.ageGroup, context.request.language) },
                 { role: 'user', content: prompt },
             ];
 
@@ -73,6 +73,12 @@ export class LLMGenerationStep implements IPipelineStep {
                     this.getOutputSchema(),
                     { temperature: 0.8, maxTokens: 4096 }
                 );
+                // Ollama sometimes wraps output in a JSON Schema envelope:
+                // {"type":"object","properties":{...actual data...},"required":[...]}
+                result = this.unwrapSchemaEnvelope(result);
+                if (!result || !result.segments || !Array.isArray(result.segments)) {
+                    throw new Error(`Invalid JSON structure from primary: missing 'segments' array. Result: ${JSON.stringify(result)}`);
+                }
             } catch (error) {
                 // Try fallback provider
                 if (this.fallbackProvider) {
@@ -82,20 +88,23 @@ export class LLMGenerationStep implements IPipelineStep {
                         this.getOutputSchema(),
                         { temperature: 0.8, maxTokens: 4096 }
                     );
+                    if (!result || !result.segments || !Array.isArray(result.segments)) {
+                        throw new Error(`Invalid JSON structure from fallback: missing 'segments' array.`);
+                    }
                 } else {
                     throw error;
                 }
             }
 
             // Map to domain entities
-            context.story.metadata.title = result.title;
-            context.story.metadata.moral = result.moral;
+            context.story.metadata.title = result.title || 'Untitled Adventure';
+            context.story.metadata.moral = result.moral || 'Be kind and brave!';
 
             context.segments = result.segments.map((seg) => ({
-                id: `seg_${context.storyId}_${seg.sequenceNumber}`,
-                sequenceNumber: seg.sequenceNumber,
-                text: seg.text,
-                imagePrompt: seg.imagePrompt,
+                id: `seg_${context.storyId}_${seg.sequenceNumber || 1}`,
+                sequenceNumber: seg.sequenceNumber || 1,
+                text: seg.text || '',
+                imagePrompt: seg.imagePrompt || '',
             }));
 
             context.imagePrompts = result.segments.map((seg) => seg.imagePrompt);
@@ -131,9 +140,28 @@ export class LLMGenerationStep implements IPipelineStep {
     }
 
     private buildPrompt(context: PipelineContext): string {
-        const { emojis, theme, ageGroup } = context.request;
+        const { emojis, theme, ageGroup, language } = context.request;
         const emojiNames = this.getEmojiNames(emojis);
         const settings = AGE_SETTINGS[ageGroup];
+
+        let languageInstruction = '';
+        if (language === 'hindi') {
+            languageInstruction = `
+**Language**: Write the ENTIRE story in Hindi (Devanagari script). 
+- All segment text MUST be in Hindi (e.g. "एक बार की बात है...").
+- Vocabulary words and definitions must also be in Hindi with simple Hindi definitions.
+- Image prompts should remain in English (for the image generator).`;
+        } else if (language === 'hinglish') {
+            languageInstruction = `
+**Language**: Write the story in Hinglish — a natural mix of Hindi and English that Indian kids speak.
+- Example: "Ek din Lion ne apne best friend Bunny ko bola, 'Chal adventure pe chalte hain!'"
+- Use Roman script for Hindi words mixed with English naturally.
+- Vocabulary words can be in either language.
+- Image prompts should remain in English.`;
+        } else {
+            languageInstruction = `
+**Language**: Write the story in English.`;
+        }
 
         return `
 Create a children's story using these elements:
@@ -141,6 +169,7 @@ Create a children's story using these elements:
 **Emojis/Characters**: ${emojis.join(' ')} (${emojiNames.join(', ')})
 **Theme**: ${theme || 'adventure and friendship'}
 **Target Age Group**: ${ageGroup} years old
+${languageInstruction}
 
 **Requirements**:
 1. Create exactly 4 story segments (beginning, rising action, climax, resolution)
@@ -150,17 +179,24 @@ Create a children's story using these elements:
 5. Story must have a positive moral or lesson
 6. All content must be safe, age-appropriate, and educational
 
-**For each segment**, also provide an image prompt that would create a beautiful children's book illustration for that part of the story.
+**For each segment**, also provide an image prompt (IN ENGLISH) that would create a beautiful children's book illustration for that part of the story.
 
 Generate the story now.
 `.trim();
     }
 
-    private getSystemPrompt(ageGroup: AgeGroup): string {
+    private getSystemPrompt(ageGroup: AgeGroup, language?: string): string {
+        let langNote = '';
+        if (language === 'hindi') {
+            langNote = `\n- Write ALL story text in Hindi using Devanagari script (हिंदी में लिखें)\n- Use simple Hindi that children aged ${ageGroup} can understand\n- Include cultural context familiar to Indian children`;
+        } else if (language === 'hinglish') {
+            langNote = `\n- Write story text in Hinglish (Hindi + English mix in Roman script)\n- Make it sound natural, the way Indian kids speak\n- Include cultural context familiar to Indian children`;
+        }
+
         return `You are a professional children's story writer who creates engaging, educational, and age-appropriate stories.
 
 Your stories:
-- Are always safe and appropriate for children aged ${ageGroup}
+- Are always safe and appropriate for children aged ${ageGroup}${langNote}
 - Include positive messages about friendship, kindness, problem-solving, and learning
 - Never include violence, scary content, or inappropriate themes
 - Use creative, imaginative scenarios that spark curiosity
@@ -171,6 +207,7 @@ When creating image prompts:
 - Use warm, inviting colors and friendly character descriptions
 - Never describe anything scary, violent, or inappropriate
 - Include details about the setting, characters' expressions, and mood
+- Image prompts must ALWAYS be in English regardless of story language
 
 You MUST respond with valid JSON only. No markdown, no explanations, just the JSON object.`;
     }
@@ -207,6 +244,25 @@ You MUST respond with valid JSON only. No markdown, no explanations, just the JS
             },
             required: ['title', 'moral', 'segments', 'vocabulary'],
         };
+    }
+
+    /**
+     * Ollama sometimes wraps output in a JSON Schema envelope like:
+     * {"type":"object","properties":{"title":"...","segments":[...]},"required":[...]}
+     * This method detects that and extracts the actual data from "properties".
+     */
+    private unwrapSchemaEnvelope(result: any): StoryGenerationOutput {
+        if (
+            result &&
+            result.type === 'object' &&
+            result.properties &&
+            typeof result.properties === 'object' &&
+            !result.segments
+        ) {
+            logger.info('Unwrapping JSON Schema envelope from LLM output');
+            return result.properties as StoryGenerationOutput;
+        }
+        return result;
     }
 
     private getEmojiNames(emojis: string[]): string[] {

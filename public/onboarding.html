@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set Up Your Profile — Bakeemoji</title>
+    <link rel="icon" type="image/png" href="./32x32favicon.png">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+
+<body>
+    <div class="onboarding-wrapper page-content">
+        <div class="onboarding-container">
+            <!-- Progress Dots -->
+            <div class="progress-dots" id="progressDots">
+                <div class="progress-dot active" data-step="1"></div>
+                <div class="progress-dot" data-step="2"></div>
+                <div class="progress-dot" data-step="3"></div>
+                <div class="progress-dot" data-step="4"></div>
+                <div class="progress-dot" data-step="5"></div>
+                <div class="progress-dot" data-step="6"></div>
+            </div>
+
+            <!-- Step 1: Language Selection (NEW) -->
+            <div class="step-panel active" id="step1">
+                <h2 class="step-heading">Kaun si bhasha mein sunoge apni kahani?</h2>
+                <p class="step-subheading">(In which language should your stories be told?)</p>
+                <div class="lang-card-grid" id="langCards">
+                    <div class="lang-card lang-english" data-lang="english">
+                        <div class="lang-icon">🇬🇧 📖</div>
+                        <div class="lang-label">English</div>
+                        <div class="lang-sub">Stories in English</div>
+                        <div class="lang-check">✓</div>
+                    </div>
+                    <div class="lang-card lang-hindi" data-lang="hindi">
+                        <div class="lang-icon">🇮🇳 🪨</div>
+                        <div class="lang-label">हिंदी</div>
+                        <div class="lang-sub">Hindi mein kahaniyan</div>
+                        <div class="lang-check">✓</div>
+                    </div>
+                    <div class="lang-card lang-hinglish" data-lang="hinglish">
+                        <div class="lang-icon">✨ 💬</div>
+                        <div class="lang-label">Hinglish</div>
+                        <div class="lang-sub">Hindi + English mix — bilkul natural!</div>
+                        <div class="lang-check">✓</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Name & Age -->
+            <div class="step-panel" id="step2">
+                <h2 class="step-heading">Let's meet you! 👋</h2>
+                <p class="step-subheading">What's your name and how old are you?</p>
+                <input class="step-input" type="text" id="childName" placeholder="Your awesome name..." maxlength="30"
+                    autocomplete="off">
+                <div class="age-badges" id="ageBadges">
+                    <div class="age-badge" data-age="4">4</div>
+                    <div class="age-badge" data-age="5">5</div>
+                    <div class="age-badge" data-age="6">6</div>
+                    <div class="age-badge" data-age="7">7</div>
+                    <div class="age-badge" data-age="8">8</div>
+                    <div class="age-badge" data-age="9">9</div>
+                    <div class="age-badge" data-age="10">10</div>
+                    <div class="age-badge" data-age="11">11</div>
+                    <div class="age-badge" data-age="12">12</div>
+                </div>
+                <div class="step-nav">
+                    <button class="btn btn-ghost" onclick="goToStep(1)">← Back</button>
+                    <button class="btn btn-primary btn-lg" id="step2Next" disabled>Next →</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Avatar -->
+            <div class="step-panel" id="step3">
+                <h2 class="step-heading">Pick your adventure buddy! 🎭</h2>
+                <p class="step-subheading">Choose a character that represents you.</p>
+                <div class="avatar-grid" id="avatarGrid"></div>
+                <p class="step-subheading" style="margin-bottom:1rem">Pick a color 🎨</p>
+                <div class="color-swatches" id="colorSwatches"></div>
+                <div class="step-nav">
+                    <button class="btn btn-ghost" onclick="goToStep(2)">← Back</button>
+                    <button class="btn btn-primary btn-lg" id="step3Next" disabled>Next →</button>
+                </div>
+            </div>
+
+            <!-- Step 4: Interests -->
+            <div class="step-panel" id="step4">
+                <h2 class="step-heading">What worlds do you want to explore? 🌍</h2>
+                <p class="step-subheading">Pick your three favorites!</p>
+                <div class="interest-grid" id="interestGrid"></div>
+                <div class="step-nav">
+                    <button class="btn btn-ghost" onclick="goToStep(3)">← Back</button>
+                    <button class="btn btn-primary btn-lg" id="step4Next" disabled>Next →</button>
+                </div>
+            </div>
+
+            <!-- Step 5: Hero Name -->
+            <div class="step-panel" id="step5">
+                <h2 class="step-heading">Every great story needs a hero! 🦸</h2>
+                <p class="step-subheading">What will your story character be called?</p>
+                <input class="step-input" type="text" id="heroName" placeholder="Give your hero a name..."
+                    maxlength="30" autocomplete="off">
+                <div class="hero-preview card" id="heroPreview" style="visibility:hidden">
+                    <div class="avatar-circle avatar-circle-lg" id="heroAvatar" style="margin-right:.5rem"></div>
+                    <div>
+                        <div class="hero-preview-name" id="heroPreviewName">...</div>
+                        <div class="hero-preview-subtitle">Your Story Hero</div>
+                    </div>
+                </div>
+                <div class="step-nav">
+                    <button class="btn btn-ghost" onclick="goToStep(4)">← Back</button>
+                    <button class="btn btn-primary btn-lg" id="step5Next" disabled>Next →</button>
+                </div>
+            </div>
+
+            <!-- Step 6: Reading Level -->
+            <div class="step-panel" id="step6">
+                <h2 class="step-heading">One quick thing — 📖</h2>
+                <p class="step-subheading">Which feels easy to read? Pick the one that feels just right for you.</p>
+                <div id="readingCards">
+                    <div class="reading-card" data-level="1">
+                        <div class="reading-radio"></div>
+                        <div class="reading-text">The cat sat on the mat.</div>
+                    </div>
+                    <div class="reading-card" data-level="2">
+                        <div class="reading-radio"></div>
+                        <div class="reading-text">The curious fox discovered a hidden path through the moonlit forest.
+                        </div>
+                    </div>
+                    <div class="reading-card" data-level="3">
+                        <div class="reading-radio"></div>
+                        <div class="reading-text">Despite the enormous challenge ahead, the young inventor refused to
+                            give up on her incredible dream.</div>
+                    </div>
+                </div>
+                <div class="step-nav">
+                    <button class="btn btn-ghost" onclick="goToStep(5)">← Back</button>
+                    <button class="btn btn-gradient btn-lg" id="step6Finish" disabled>🎉 Let's Start Creating!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { requireAuth, getCurrentUser, setActiveChildProfile } from './js/auth.js';
+        import { createChildProfile } from './js/profile.js';
+
+        const session = await requireAuth();
+        if (!session) throw new Error('Not authenticated');
+
+        // ---- State ----
+        const state = { step: 1, name: '', age: null, avatarCharacter: '', avatarColor: '', interests: [], heroName: '', readingLevel: null, storyLanguage: 'english' };
+
+        const AVATARS = [
+            { emoji: '🦊', label: 'Fox' }, { emoji: '🤖', label: 'Robot' }, { emoji: '👸', label: 'Princess' }, { emoji: '🧙', label: 'Wizard' },
+            { emoji: '🚀', label: 'Astronaut' }, { emoji: '🧜', label: 'Mermaid' }, { emoji: '🦕', label: 'Dino' }, { emoji: '🦸', label: 'Hero' },
+            { emoji: '👨‍🍳', label: 'Chef' }, { emoji: '🔬', label: 'Scientist' }, { emoji: '🗺️', label: 'Explorer' }, { emoji: '🧚', label: 'Fairy' },
+        ];
+
+        const COLORS = [
+            { name: 'purple', hex: '#6B46C1' }, { name: 'coral', hex: '#F6836B' }, { name: 'yellow', hex: '#F5C842' }, { name: 'teal', hex: '#14B8A6' },
+            { name: 'pink', hex: '#EC4899' }, { name: 'blue', hex: '#3B82F6' }, { name: 'orange', hex: '#F97316' }, { name: 'green', hex: '#22C55E' },
+        ];
+
+        const INTERESTS = [
+            { emoji: '🐉', label: 'Dragons & Magic' }, { emoji: '🚀', label: 'Space Adventures' }, { emoji: '🌊', label: 'Ocean Mysteries' },
+            { emoji: '🦁', label: 'Wild Animals' }, { emoji: '🏰', label: 'Kingdoms & Quests' }, { emoji: '🌲', label: 'Enchanted Forests' },
+            { emoji: '🤖', label: 'Robots & Science' }, { emoji: '🦋', label: 'Nature & Gardens' }, { emoji: '🎨', label: 'Art & Creativity' },
+        ];
+
+        // ---- Step Navigation ----
+        window.goToStep = function (step) {
+            state.step = step;
+            document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(`step${step}`).classList.add('active');
+            document.querySelectorAll('.progress-dot').forEach((d, i) => {
+                d.classList.remove('active', 'completed');
+                if (i + 1 < step) d.classList.add('completed');
+                if (i + 1 === step) d.classList.add('active');
+            });
+        };
+
+        // ---- Step 1: Language Selection ----
+        document.getElementById('langCards').addEventListener('click', (e) => {
+            const card = e.target.closest('.lang-card');
+            if (!card) return;
+            document.querySelectorAll('.lang-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            state.storyLanguage = card.dataset.lang;
+            setTimeout(() => goToStep(2), 800);
+        });
+
+        // ---- Step 2: Name & Age ----
+        const nameInput = document.getElementById('childName');
+        const step2Next = document.getElementById('step2Next');
+        nameInput.addEventListener('input', () => { state.name = nameInput.value.trim(); validateStep2(); });
+        document.getElementById('ageBadges').addEventListener('click', (e) => {
+            if (e.target.classList.contains('age-badge')) {
+                document.querySelectorAll('.age-badge').forEach(b => b.classList.remove('selected'));
+                e.target.classList.add('selected');
+                state.age = parseInt(e.target.dataset.age);
+                validateStep2();
+            }
+        });
+        function validateStep2() { step2Next.disabled = !(state.name && state.age); }
+        step2Next.addEventListener('click', () => goToStep(3));
+
+        // ---- Step 3: Avatar & Color ----
+        const avatarGrid = document.getElementById('avatarGrid');
+        avatarGrid.innerHTML = AVATARS.map(a => `
+      <div class="avatar-option" data-character="${a.emoji}">
+        <div class="check">✓</div>
+        <div class="emoji">${a.emoji}</div>
+        <div class="label">${a.label}</div>
+      </div>`).join('');
+
+        const colorSwatches = document.getElementById('colorSwatches');
+        colorSwatches.innerHTML = COLORS.map(c => `
+      <div class="color-swatch" data-color="${c.hex}" style="background:${c.hex}"></div>`).join('');
+
+        const step3Next = document.getElementById('step3Next');
+        avatarGrid.addEventListener('click', (e) => {
+            const opt = e.target.closest('.avatar-option');
+            if (opt) {
+                document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+                opt.classList.add('selected');
+                state.avatarCharacter = opt.dataset.character;
+                validateStep3();
+            }
+        });
+        colorSwatches.addEventListener('click', (e) => {
+            const sw = e.target.closest('.color-swatch');
+            if (sw) {
+                document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('selected'));
+                sw.classList.add('selected');
+                state.avatarColor = sw.dataset.color;
+                validateStep3();
+            }
+        });
+        function validateStep3() { step3Next.disabled = !(state.avatarCharacter && state.avatarColor); }
+        step3Next.addEventListener('click', () => goToStep(4));
+
+        // ---- Step 4: Interests ----
+        const interestGrid = document.getElementById('interestGrid');
+        interestGrid.innerHTML = INTERESTS.map(i => `
+      <div class="interest-tile" data-interest="${i.label}">
+        <div class="emoji">${i.emoji}</div>
+        <div class="label">${i.label}</div>
+        <span class="check">✓</span>
+      </div>`).join('');
+
+        const step4Next = document.getElementById('step4Next');
+        interestGrid.addEventListener('click', (e) => {
+            const tile = e.target.closest('.interest-tile');
+            if (!tile) return;
+            const interest = tile.dataset.interest;
+            if (tile.classList.contains('selected')) {
+                tile.classList.remove('selected');
+                state.interests = state.interests.filter(i => i !== interest);
+            } else if (state.interests.length < 3) {
+                tile.classList.add('selected');
+                state.interests.push(interest);
+            }
+            step4Next.disabled = state.interests.length === 0;
+        });
+        step4Next.addEventListener('click', () => goToStep(5));
+
+        // ---- Step 5: Hero Name ----
+        const heroNameInput = document.getElementById('heroName');
+        const heroPreview = document.getElementById('heroPreview');
+        const heroPreviewName = document.getElementById('heroPreviewName');
+        const heroAvatar = document.getElementById('heroAvatar');
+        const step5Next = document.getElementById('step5Next');
+        heroNameInput.addEventListener('input', () => {
+            state.heroName = heroNameInput.value.trim();
+            step5Next.disabled = state.heroName.length < 2;
+            if (state.heroName.length >= 1) {
+                heroPreview.style.visibility = 'visible';
+                heroPreviewName.textContent = state.heroName || '...';
+                heroAvatar.textContent = state.avatarCharacter;
+                heroAvatar.style.background = state.avatarColor + '22';
+                heroAvatar.style.border = `3px solid ${state.avatarColor}`;
+            } else {
+                heroPreview.style.visibility = 'hidden';
+            }
+        });
+        step5Next.addEventListener('click', () => goToStep(6));
+
+        // ---- Step 6: Reading Level ----
+        const step6Finish = document.getElementById('step6Finish');
+        document.getElementById('readingCards').addEventListener('click', (e) => {
+            const card = e.target.closest('.reading-card');
+            if (!card) return;
+            document.querySelectorAll('.reading-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            state.readingLevel = parseInt(card.dataset.level);
+            step6Finish.disabled = false;
+        });
+
+        step6Finish.addEventListener('click', async () => {
+            step6Finish.disabled = true;
+            step6Finish.innerHTML = '<span class="spinner"></span> Saving...';
+            try {
+                const user = await getCurrentUser();
+                const profile = await createChildProfile(user.id, {
+                    name: state.name,
+                    age: state.age,
+                    avatarCharacter: state.avatarCharacter,
+                    avatarColor: state.avatarColor,
+                    storyCharacterName: state.heroName,
+                    readingLevel: state.readingLevel,
+                    interestTags: state.interests,
+                    storyLanguage: state.storyLanguage,
+                }, user.email);
+                setActiveChildProfile(profile.id);
+                window.location.href = '/home.html';
+            } catch (err) {
+                console.error('Onboarding error:', err);
+                alert('Error: ' + (err.message || JSON.stringify(err)));
+                step6Finish.disabled = false;
+                step6Finish.textContent = '🎉 Let\'s Start Creating!';
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile — Bakeemoji</title>
+    <link rel="icon" type="image/png" href="./32x32favicon.png">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+
+<body>
+    <div id="navHeader"></div>
+
+    <div class="dashboard-page page-content">
+        <div class="container">
+            <!-- Profile Hero -->
+            <div class="profile-hero" id="profileHero"></div>
+
+            <!-- Stats -->
+            <div class="profile-stats" id="profileStats"></div>
+
+            <!-- Word Garden -->
+            <div class="section" id="wordGardenSection">
+                <h3 class="section-title" id="word-garden">🌱 Word Garden</h3>
+                <div class="word-garden-grid" id="wordGardenGrid"></div>
+            </div>
+
+            <!-- Story History -->
+            <div class="section">
+                <h3 class="section-title">📚 Story History</h3>
+                <div class="card" id="storyHistory" style="padding:0;overflow:hidden">
+                    <div id="historyList"></div>
+                    <div id="historyPagination" style="padding:1rem;text-align:center"></div>
+                </div>
+            </div>
+
+            <!-- Edit Profile Modal -->
+            <div id="editModal"
+                style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2000;display:none;align-items:center;justify-content:center;padding:1rem">
+                <div class="card" style="max-width:400px;width:100%;padding:2rem">
+                    <h3 style="margin-bottom:1rem">Edit Profile</h3>
+                    <div class="form-group">
+                        <label class="form-label">Name</label>
+                        <input class="form-input" id="editName" type="text">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Avatar</label>
+                        <div class="avatar-grid" id="editAvatarGrid"
+                            style="grid-template-columns:repeat(6,1fr);gap:.5rem;margin-bottom:1rem"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Color</label>
+                        <div class="color-swatches" id="editColorSwatches"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Story Language</label>
+                        <select class="form-input" id="editLanguage">
+                            <option value="english">English</option>
+                            <option value="hindi">हिंदी (Hindi)</option>
+                            <option value="hinglish">Hinglish</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:.5rem;margin-top:1.5rem">
+                        <button class="btn btn-ghost" id="editCancel" style="flex:1">Cancel</button>
+                        <button class="btn btn-primary" id="editSave" style="flex:1">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast-notification" id="profileToast"></div>
+
+    <script type="module">
+        import { requireAuth, renderNavHeader, getActiveChildProfile, setActiveChildProfile } from './js/auth.js';
+        import { getStoryCount, getCompletedStoryCount, getAllStories, updateChildProfile } from './js/profile.js';
+        import { getWords, getGrowthEmoji, renderWordGarden } from './js/word-garden.js';
+
+        const session = await requireAuth();
+        if (!session) throw new Error('Not authenticated');
+        await renderNavHeader();
+
+        let child = await getActiveChildProfile();
+        if (!child) { window.location.href = '/select-profile.html'; throw new Error('No active profile'); }
+
+        // ---- Profile Hero ----
+        function renderHero() {
+            document.getElementById('profileHero').innerHTML = `
+        <div class="avatar-circle avatar-circle-xl" style="background:${child.avatar_color}22;border:4px solid ${child.avatar_color};margin:0 auto 1rem">${child.avatar_character}</div>
+        <h2>${child.name}</h2>
+        <p style="margin-bottom:.75rem">Age ${child.age} · Member since ${new Date(child.created_at).toLocaleDateString()}</p>
+        <button class="btn btn-secondary" id="editProfileBtn" style="font-size:.85rem;padding:.5rem 1.25rem">✏️ Edit Profile</button>
+      `;
+            document.getElementById('editProfileBtn').addEventListener('click', openEditModal);
+        }
+        renderHero();
+
+        // ---- Stats ----
+        const totalStories = await getStoryCount(child.id);
+        const completedStories = await getCompletedStoryCount(child.id);
+        const words = await getWords(child.id);
+
+        document.getElementById('profileStats').innerHTML = `
+      <div class="card stat-card"><div class="number">${totalStories}</div><div class="label">Stories Created</div></div>
+      <div class="card stat-card"><div class="number">${words.length}</div><div class="label">Words Collected</div></div>
+      <div class="card stat-card"><div class="number">${completedStories}</div><div class="label">Stories Completed</div></div>
+    `;
+
+        // ---- Word Garden (with staggered entrance + tree sway) ----
+        renderWordGarden(words, 'wordGardenGrid');
+        // Staggered entrance animation
+        document.querySelectorAll('#wordGardenGrid .word-plant-card').forEach((card, i) => {
+            card.style.animationDelay = `${Math.min(i * 100, 800)}ms`;
+            // Tree sway for max growth stage
+            const stage = parseInt(card.dataset.stage || '0');
+            if (stage >= 5) card.classList.add('tree-sway');
+        });
+
+        // ---- Story History ----
+        let currentPage = 0;
+        const pageSize = 10;
+        async function loadHistory(page) {
+            const { stories, total } = await getAllStories(child.id, page, pageSize);
+            const list = document.getElementById('historyList');
+            if (stories.length === 0) {
+                list.innerHTML = '<div style="padding:2rem;text-align:center;color:var(--text-secondary)">No stories yet. <a href="/create-story.html">Create your first story!</a></div>';
+                return;
+            }
+            list.innerHTML = stories.map(s => {
+                const title = s.story_data?.metadata?.title || 'Untitled';
+                const emojis = (s.emojis || []).join(' ');
+                const date = new Date(s.created_at).toLocaleDateString();
+                const badge = s.completed ? '<span class="badge badge-primary" style="font-size:.7rem">✓ Done</span>' : '';
+                const typeIcons = { classic: '📖', choice: '🔀', build: '🧩' };
+                const typeLabels = { classic: 'Classic', choice: 'Choice', build: 'Build' };
+                const cat = s.story_category || 'classic';
+                const typePillClass = cat === 'choice' ? 'choice' : cat === 'build' ? 'build' : '';
+                return `<a href="/story.html?id=${s.id}" class="history-item">
+          <span class="history-emojis">${emojis || '📖'}</span>
+          <div class="history-info">
+            <div class="history-title">${title}</div>
+            <div class="history-meta">${date} · ${s.theme || 'adventure'}</div>
+            <div class="story-type-pill ${typePillClass}">${typeIcons[cat] || '📖'} ${typeLabels[cat] || 'Classic'}</div>
+          </div>
+          ${badge}
+        </a>`;
+            }).join('');
+
+            const totalPages = Math.ceil(total / pageSize);
+            const pag = document.getElementById('historyPagination');
+            if (totalPages > 1) {
+                pag.innerHTML = `
+          <button class="btn btn-ghost" ${page === 0 ? 'disabled' : ''} id="prevPage">← Previous</button>
+          <span style="margin:0 1rem;font-weight:700">${page + 1} / ${totalPages}</span>
+          <button class="btn btn-ghost" ${page >= totalPages - 1 ? 'disabled' : ''} id="nextPage">Next →</button>
+        `;
+                document.getElementById('prevPage')?.addEventListener('click', () => { currentPage--; loadHistory(currentPage); });
+                document.getElementById('nextPage')?.addEventListener('click', () => { currentPage++; loadHistory(currentPage); });
+            }
+        }
+        await loadHistory(0);
+
+        // ---- Edit Modal ----
+        const AVATARS = ['🦊', '🤖', '👸', '🧙', '🚀', '🧜', '🦕', '🦸', '👨‍🍳', '🔬', '🗺️', '🧚'];
+        const COLORS = ['#6B46C1', '#F6836B', '#F5C842', '#14B8A6', '#EC4899', '#3B82F6', '#F97316', '#22C55E'];
+        let editState = { avatar: child.avatar_character, color: child.avatar_color, name: child.name, language: child.story_language || 'english' };
+
+        function showToast(msg) {
+            const t = document.getElementById('profileToast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        function openEditModal() {
+            editState = { avatar: child.avatar_character, color: child.avatar_color, name: child.name, language: child.story_language || 'english' };
+            const modal = document.getElementById('editModal');
+            modal.style.display = 'flex';
+            document.getElementById('editName').value = editState.name;
+            document.getElementById('editLanguage').value = editState.language;
+
+            document.getElementById('editAvatarGrid').innerHTML = AVATARS.map(a =>
+                `<div class="avatar-option ${a === editState.avatar ? 'selected' : ''}" data-character="${a}" style="padding:.5rem"><div class="emoji" style="font-size:1.5rem">${a}</div></div>`
+            ).join('');
+
+            document.getElementById('editColorSwatches').innerHTML = COLORS.map(c =>
+                `<div class="color-swatch ${c === editState.color ? 'selected' : ''}" data-color="${c}" style="background:${c};width:32px;height:32px"></div>`
+            ).join('');
+
+            document.getElementById('editAvatarGrid').addEventListener('click', (e) => {
+                const opt = e.target.closest('.avatar-option');
+                if (opt) {
+                    document.querySelectorAll('#editAvatarGrid .avatar-option').forEach(o => o.classList.remove('selected'));
+                    opt.classList.add('selected');
+                    editState.avatar = opt.dataset.character;
+                }
+            });
+            document.getElementById('editColorSwatches').addEventListener('click', (e) => {
+                const sw = e.target.closest('.color-swatch');
+                if (sw) {
+                    document.querySelectorAll('#editColorSwatches .color-swatch').forEach(s => s.classList.remove('selected'));
+                    sw.classList.add('selected');
+                    editState.color = sw.dataset.color;
+                }
+            });
+        }
+
+        document.getElementById('editCancel').addEventListener('click', () => {
+            document.getElementById('editModal').style.display = 'none';
+        });
+
+        document.getElementById('editSave').addEventListener('click', async () => {
+            const name = document.getElementById('editName').value.trim();
+            if (!name) return;
+            const saveBtn = document.getElementById('editSave');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<span class="spinner"></span>';
+            try {
+                await updateChildProfile(child.id, {
+                    name,
+                    avatar_character: editState.avatar,
+                    avatar_color: editState.color,
+                    story_language: document.getElementById('editLanguage').value,
+                });
+                const newLang = document.getElementById('editLanguage').value;
+                child = { ...child, name, avatar_character: editState.avatar, avatar_color: editState.color, story_language: newLang };
+                renderHero();
+                await renderNavHeader();
+                document.getElementById('editModal').style.display = 'none';
+                if (newLang !== editState.language) {
+                    const langLabels = { english: 'English', hindi: 'Hindi', hinglish: 'Hinglish' };
+                    showToast(`Language updated! Your next story will be in ${langLabels[newLang] || newLang}.`);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Failed to update profile.');
+            }
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save';
+        });
+    </script>
+</body>
+
+</html>

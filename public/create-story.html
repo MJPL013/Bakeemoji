@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create a Story — Bakeemoji</title>
+    <link rel="icon" type="image/png" href="./32x32favicon.png">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+
+<body>
+    <div id="navHeader"></div>
+
+    <!-- Step 1: Story Type Selection -->
+    <div class="kitchen-page page-content" id="pageStoryType">
+        <div class="kitchen-container">
+            <div style="text-align:center;margin-bottom:2rem">
+                <h2 style="margin-bottom:.5rem">What kind of story do you want? ✨</h2>
+                <p style="color:var(--text-secondary)">Pick a story type to start your adventure</p>
+            </div>
+            <div class="story-type-grid">
+                <div class="story-type-card" data-type="classic" data-accent="var(--primary)">
+                    <div class="story-type-check">✓</div>
+                    <div class="story-type-icon">📖</div>
+                    <h3 class="story-type-title">Classic Story</h3>
+                    <p class="story-type-desc">Pick your emojis and get a complete illustrated story with narration.</p>
+                    <span class="story-type-badge" style="background:var(--primary)">Perfect for listening</span>
+                </div>
+                <div class="story-type-card" data-type="choice" data-accent="var(--secondary)">
+                    <div class="story-type-check">✓</div>
+                    <div class="story-type-icon">🔀</div>
+                    <h3 class="story-type-title">Your Choices Matter</h3>
+                    <p class="story-type-desc">The story pauses and YOU decide what happens next. Every choice changes
+                        the adventure.</p>
+                    <span class="story-type-badge" style="background:var(--secondary)">Interactive</span>
+                </div>
+                <div class="story-type-card" data-type="build" data-accent="var(--accent)">
+                    <div class="story-type-check">✓</div>
+                    <div class="story-type-icon">🧩</div>
+                    <h3 class="story-type-title">Build The Story</h3>
+                    <p class="story-type-desc">Add one emoji at a time and watch the story grow with each choice you
+                        make.</p>
+                    <span class="story-type-badge" style="background:var(--accent);color:var(--text-dark)">Most
+                        Creative</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1.5: Emotion Selection -->
+    <div class="kitchen-page page-content" id="pageEmotion" style="display:none">
+        <div class="kitchen-container" style="text-align:center">
+            <h2 style="margin-bottom:.5rem">आज तुम्हारे hero का mood क्या होगा? 🎭</h2>
+            <p style="color:var(--text-secondary);margin-bottom:1rem">How should your hero feel at the start?</p>
+            <div class="emotion-grid" id="emotionGrid">
+                <div class="emotion-tile" data-emotion="happy">
+                    <span class="emoji">😊</span>
+                    <div class="label-en">Happy</div>
+                    <div class="label-alt">खुश</div>
+                </div>
+                <div class="emotion-tile" data-emotion="curious">
+                    <span class="emoji">🧐</span>
+                    <div class="label-en">Curious</div>
+                    <div class="label-alt">जिज्ञासु</div>
+                </div>
+                <div class="emotion-tile" data-emotion="brave">
+                    <span class="emoji">🦸</span>
+                    <div class="label-en">Brave</div>
+                    <div class="label-alt">बहादुर</div>
+                </div>
+                <div class="emotion-tile" data-emotion="excited">
+                    <span class="emoji">🤩</span>
+                    <div class="label-en">Excited</div>
+                    <div class="label-alt">उत्साहित</div>
+                </div>
+                <div class="emotion-tile" data-emotion="nervous">
+                    <span class="emoji">😰</span>
+                    <div class="label-en">Nervous</div>
+                    <div class="label-alt">घबराया</div>
+                </div>
+                <div class="emotion-tile" data-emotion="shy">
+                    <span class="emoji">😳</span>
+                    <div class="label-en">Shy</div>
+                    <div class="label-alt">शर्मीला</div>
+                </div>
+                <div class="emotion-tile" data-emotion="determined">
+                    <span class="emoji">😤</span>
+                    <div class="label-en">Determined</div>
+                    <div class="label-alt">दृढ़</div>
+                </div>
+                <div class="emotion-tile" data-emotion="dreamy">
+                    <span class="emoji">✨</span>
+                    <div class="label-en">Dreamy</div>
+                    <div class="label-alt">सपनीला</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Kitchen Page -->
+    <div class="kitchen-page page-content" id="pageKitchen" style="display:none">
+        <div class="kitchen-container">
+
+            <!-- Language Bar -->
+            <div class="lang-bar" id="langBar">
+                <span>🌐 Stories in:</span>
+                <span class="lang-current" id="langBarCurrent">English</span>
+                <span class="lang-change-link" id="langBarChange">· Change</span>
+            </div>
+
+            <div id="kitchenInstruction"
+                style="text-align:center;background:var(--bg-white);padding:1rem 1.5rem;border-radius:30px;box-shadow:var(--shadow-sm);margin-bottom:1.5rem;font-weight:600;color:var(--text-dark)">
+                Pick up to 3 emojis and drop them in the oven! 🧁
+            </div>
+
+            <!-- Art Style Scroll -->
+            <div class="art-style-scroll-wrapper">
+                <label>🎨 Illustration Style</label>
+                <div class="art-style-scroll" id="artStyleScroll"></div>
+            </div>
+
+            <div class="oven-container">
+                <div class="emoji-counter" id="emojiCounter">
+                    <div class="counter-dot">1</div>
+                    <div class="counter-dot">2</div>
+                    <div class="counter-dot">3</div>
+                </div>
+                <div class="oven">
+                    <div class="oven-lid"></div>
+                    <div class="oven-body">
+                        <div class="oven-handle left"></div>
+                        <div class="oven-handle right"></div>
+                        <div class="drop-zone" id="dropZone">
+                            <div class="drop-zone-text">
+                                <div class="drop-zone-icon">✨</div>
+                                <div>Drop here</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="emoji-section">
+                <div class="section-header"><span class="section-icon">🎭</span> Characters</div>
+                <div class="emoji-slider" id="characterSlider"></div>
+            </div>
+            <div class="emoji-section">
+                <div class="section-header"><span class="section-icon">✨</span> Ingredients</div>
+                <div class="emoji-slider" id="ingredientSlider"></div>
+            </div>
+            <div class="emoji-section">
+                <div class="section-header"><span class="section-icon">🎨</span> Theme</div>
+                <div class="selector-row" id="themePicker">
+                    <button class="selector-pill selected" data-theme="adventure">🗺️ Adventure</button>
+                    <button class="selector-pill" data-theme="friendship">💕 Friendship</button>
+                    <button class="selector-pill" data-theme="mystery">🔍 Mystery</button>
+                    <button class="selector-pill" data-theme="fantasy">🧙 Fantasy</button>
+                    <button class="selector-pill" data-theme="mythology">🏛️ Indian Mythology</button>
+                    <button class="selector-pill" data-theme="festival">🪨 Festival Magic</button>
+                </div>
+            </div>
+            <div class="emoji-section">
+                <div class="section-header"><span class="section-icon">🎂</span> Age Group</div>
+                <div class="selector-row" id="agePicker">
+                    <button class="selector-pill" data-age="3-5">3-5 yrs</button>
+                    <button class="selector-pill selected" data-age="6-8">6-8 yrs</button>
+                    <button class="selector-pill" data-age="9-12">9-12 yrs</button>
+                </div>
+            </div>
+            <button class="bake-btn" id="bakeBtn" disabled>
+                <span class="icon">✨</span><span>Bake My Story!</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Language Bottom Sheet -->
+    <div class="bottom-sheet-overlay" id="langSheet">
+        <div class="bottom-sheet">
+            <div class="sheet-handle"></div>
+            <h3 style="text-align:center;margin-bottom:1rem">Choose Language</h3>
+            <div class="lang-card-grid" id="sheetLangCards">
+                <div class="lang-card lang-english" data-lang="english" style="flex:1">
+                    <div class="lang-icon">🇬🇧</div>
+                    <div class="lang-label">English</div>
+                </div>
+                <div class="lang-card lang-hindi" data-lang="hindi" style="flex:1">
+                    <div class="lang-icon">🇮🇳</div>
+                    <div class="lang-label">हिंदी</div>
+                </div>
+                <div class="lang-card lang-hinglish" data-lang="hinglish" style="flex:1">
+                    <div class="lang-icon">✨</div>
+                    <div class="lang-label">Hinglish</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Baking Progress -->
+    <div style="display:none" id="pageBaking">
+        <div class="baking-page">
+            <div class="baking-oven">
+                <div class="steam">
+                    <div class="steam-particle"></div>
+                    <div class="steam-particle"></div>
+                    <div class="steam-particle"></div>
+                </div>
+                <div class="oven-lid"></div>
+                <div class="oven-body">
+                    <div class="baking-emojis" id="bakingEmojis"></div>
+                </div>
+                <svg class="progress-circle" viewBox="0 0 200 200"
+                    style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:240px;height:240px">
+                    <defs>
+                        <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#6B46C1" />
+                            <stop offset="50%" stop-color="#F6836B" />
+                            <stop offset="100%" stop-color="#F5C842" />
+                        </linearGradient>
+                    </defs>
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="#e5e7eb" stroke-width="8" />
+                    <circle id="progressCircle" cx="100" cy="100" r="90" fill="none" stroke="url(#progressGrad)"
+                        stroke-width="8" stroke-linecap="round" stroke-dasharray="628" stroke-dashoffset="628"
+                        style="transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .5s ease" />
+                </svg>
+            </div>
+            <div class="baking-message">
+                <h2 id="bakingTitle">Mixing ingredients...</h2>
+                <p id="bakingSubtitle">Your story is being prepared!</p>
+            </div>
+            <div class="baking-progress-bar">
+                <div class="baking-progress-fill" id="bakingProgressFill" style="width:0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { requireAuth, renderNavHeader, getActiveChildProfileId, getActiveChildProfile } from './js/auth.js';
+        import { generateStory, saveStory } from './js/story.js';
+
+        const session = await requireAuth();
+        if (!session) throw new Error('Not authenticated');
+        await renderNavHeader();
+
+        // Load profile language default
+        const childProfile = await getActiveChildProfile();
+        const profileLang = childProfile?.story_language || 'english';
+
+        const CHARACTERS = ['🦁', '🐶', '🐱', '🐰', '🦊', '🐻', '🐼', '🐨', '👸', '🤴', '🧙', '🧚', '🦄', '🐉', '🐸', '🦋', '🦜', '🐢', '🦔', '🐝'];
+        const INGREDIENTS = ['🌈', '🌟', '🎈', '🏰', '🌲', '🌊', '🚀', '🎪', '🎨', '📚', '🎵', '🍎', '🎂', '🌸', '⭐', '🔮', '🗝️', '👑', '💎', '🎁'];
+
+        const ART_STYLES = [
+            { id: 'madhubani', name: 'Madhubani', hindi: 'मधुबनी', desc: 'Bold lines, nature motifs', gradient: 'linear-gradient(135deg,#e63946,#f4a261)' },
+            { id: 'warli', name: 'Warli', hindi: 'वारली', desc: 'Geometric, tribal patterns', gradient: 'linear-gradient(135deg,#8d6e63,#d7ccc8)' },
+            { id: 'gond', name: 'Gond Art', hindi: 'गोंड', desc: 'Vibrant dots and patterns', gradient: 'linear-gradient(135deg,#2196f3,#4caf50)' },
+            { id: 'kalamkari', name: 'Kalamkari', hindi: 'कलमकारी', desc: 'Hand-painted storytelling', gradient: 'linear-gradient(135deg,#6d4c41,#ffcc02)' },
+            { id: 'pattachitra', name: 'Pattachitra', hindi: 'पट्टचित्र', desc: 'Mythological narratives', gradient: 'linear-gradient(135deg,#ff5722,#ffc107)' },
+            { id: 'mughal', name: 'Mughal Miniature', hindi: 'मुज़ल', desc: 'Royal, detailed scenes', gradient: 'linear-gradient(135deg,#1a237e,#c5cae9)' },
+            { id: 'rajasthani', name: 'Rajasthani', hindi: 'राजस्थानी', desc: 'Colorful desert landscapes', gradient: 'linear-gradient(135deg,#f57c00,#ffe082)' },
+        ];
+
+        const state = {
+            selectedEmojis: [], selectedTheme: 'adventure', selectedAge: '6-8',
+            storyType: null, storyLanguage: sessionStorage.getItem('bakeemoji_lang') || profileLang,
+            heroEmotion: null, artStyle: 'madhubani',
+        };
+        let maxEmojis = 3;
+
+        const dropZone = document.getElementById('dropZone');
+        const emojiCounter = document.getElementById('emojiCounter');
+        const bakeBtn = document.getElementById('bakeBtn');
+
+        // ---- Update language bar display ----
+        function updateLangBar() {
+            const labels = { english: 'English', hindi: 'हिंदी', hinglish: 'Hinglish' };
+            document.getElementById('langBarCurrent').textContent = labels[state.storyLanguage] || state.storyLanguage;
+        }
+        updateLangBar();
+
+        // ---- Language bottom sheet ----
+        document.getElementById('langBarChange').addEventListener('click', () => {
+            document.getElementById('langSheet').classList.add('open');
+        });
+        document.getElementById('langSheet').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) e.currentTarget.classList.remove('open');
+        });
+        document.getElementById('sheetLangCards').addEventListener('click', (e) => {
+            const card = e.target.closest('.lang-card');
+            if (!card) return;
+            state.storyLanguage = card.dataset.lang;
+            sessionStorage.setItem('bakeemoji_lang', state.storyLanguage);
+            updateLangBar();
+            document.getElementById('langSheet').classList.remove('open');
+        });
+
+        // ---- Art style scroll ----
+        document.getElementById('artStyleScroll').innerHTML = ART_STYLES.map(s => `
+            <div class="art-style-card ${s.id === state.artStyle ? 'selected' : ''}" data-style="${s.id}">
+                <div class="art-style-swatch" style="background:${s.gradient}"></div>
+                <div class="art-style-info">
+                    <div class="name">${s.name}</div>
+                    <div class="hindi-name">${s.hindi}</div>
+                    <div class="desc">${s.desc}</div>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('artStyleScroll').addEventListener('click', (e) => {
+            const card = e.target.closest('.art-style-card');
+            if (!card) return;
+            document.querySelectorAll('.art-style-card').forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+            state.artStyle = card.dataset.style;
+        });
+
+        // ---- Step 1: Story Type Selection ----
+        document.querySelectorAll('.story-type-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('.story-type-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                state.storyType = card.dataset.type;
+
+                // Auto-advance to emotion screen after 600ms
+                setTimeout(() => {
+                    document.getElementById('pageStoryType').style.display = 'none';
+                    document.getElementById('pageEmotion').style.display = 'block';
+                }, 600);
+            });
+        });
+
+        // ---- Step 1.5: Emotion Selection ----
+        document.getElementById('emotionGrid').addEventListener('click', (e) => {
+            const tile = e.target.closest('.emotion-tile');
+            if (!tile) return;
+            document.querySelectorAll('.emotion-tile').forEach(t => t.classList.remove('selected'));
+            tile.classList.add('selected');
+            state.heroEmotion = tile.dataset.emotion;
+            // Auto-advance to kitchen after 600ms
+            setTimeout(() => {
+                document.getElementById('pageEmotion').style.display = 'none';
+                document.getElementById('pageKitchen').style.display = 'block';
+                setupKitchenForType(state.storyType);
+            }, 600);
+        });
+
+        function setupKitchenForType(type) {
+            const instruction = document.getElementById('kitchenInstruction');
+            const counter = document.getElementById('emojiCounter');
+
+            if (type === 'build') {
+                maxEmojis = 1;
+                instruction.textContent = 'Pick your starting emoji to begin the adventure! 🧩';
+                counter.innerHTML = '<div class="counter-dot">1</div>';
+            } else {
+                maxEmojis = 3;
+                instruction.textContent = 'Pick up to 3 emojis and drop them in the oven! 🧁';
+                counter.innerHTML = '<div class="counter-dot">1</div><div class="counter-dot">2</div><div class="counter-dot">3</div>';
+            }
+            state.selectedEmojis = [];
+            updateOven();
+        }
+
+        // ---- Emoji Sliders ----
+        document.getElementById('characterSlider').innerHTML = CHARACTERS.slice(0, 10).map(e => `<div class="emoji-item" draggable="true" data-emoji="${e}">${e}</div>`).join('');
+        document.getElementById('ingredientSlider').innerHTML = INGREDIENTS.slice(0, 10).map(e => `<div class="emoji-item" draggable="true" data-emoji="${e}">${e}</div>`).join('');
+
+        // ---- Click to add/replace (FIFO) ----
+        document.querySelectorAll('.emoji-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const emoji = item.dataset.emoji;
+                if (state.selectedEmojis.includes(emoji)) return; // already selected
+                if (state.selectedEmojis.length < maxEmojis) {
+                    state.selectedEmojis.push(emoji);
+                } else {
+                    // FIFO: replace the last slot
+                    state.selectedEmojis[maxEmojis - 1] = emoji;
+                }
+                updateOven();
+            });
+            item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', item.dataset.emoji); item.classList.add('dragging'); });
+            item.addEventListener('dragend', () => item.classList.remove('dragging'));
+        });
+
+        // ---- Drop zone from emoji sliders ----
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault(); dropZone.classList.remove('drag-over');
+            const emoji = e.dataTransfer.getData('text/plain');
+            if (!emoji || state.selectedEmojis.includes(emoji)) return;
+            if (state.selectedEmojis.length < maxEmojis) {
+                state.selectedEmojis.push(emoji);
+            } else {
+                state.selectedEmojis[maxEmojis - 1] = emoji;
+            }
+            updateOven();
+        });
+
+        // ---- Drag-and-drop reorder within the oven tray ----
+        let dragSrcIdx = null;
+
+        function updateOven() {
+            const dots = emojiCounter.querySelectorAll('.counter-dot');
+            dots.forEach((d, i) => d.classList.toggle('filled', i < state.selectedEmojis.length));
+
+            if (state.selectedEmojis.length === 0) {
+                dropZone.innerHTML = '<div class="drop-zone-text"><div class="drop-zone-icon">✨</div><div>Drop here</div></div>';
+            } else {
+                dropZone.innerHTML = state.selectedEmojis.map((e, i) =>
+                    `<span class="dropped-emoji" draggable="true" data-emoji="${e}" data-idx="${i}">${e}</span>`
+                ).join('');
+
+                // Click to remove
+                dropZone.querySelectorAll('.dropped-emoji').forEach(el => {
+                    el.addEventListener('click', () => {
+                        state.selectedEmojis = state.selectedEmojis.filter(e => e !== el.dataset.emoji);
+                        updateOven();
+                    });
+
+                    // Reorder drag-and-drop
+                    el.addEventListener('dragstart', (ev) => {
+                        dragSrcIdx = parseInt(el.dataset.idx);
+                        ev.dataTransfer.effectAllowed = 'move';
+                        ev.dataTransfer.setData('text/reorder', el.dataset.idx);
+                        el.classList.add('dragging');
+                    });
+                    el.addEventListener('dragend', () => { el.classList.remove('dragging'); dragSrcIdx = null; });
+                    el.addEventListener('dragover', (ev) => {
+                        ev.preventDefault();
+                        ev.dataTransfer.dropEffect = 'move';
+                        // Show insertion indicator
+                        dropZone.querySelectorAll('.dropped-emoji').forEach(d => d.classList.remove('drag-insert-left', 'drag-insert-right'));
+                        const targetIdx = parseInt(el.dataset.idx);
+                        if (dragSrcIdx !== null && targetIdx !== dragSrcIdx) {
+                            el.classList.add(targetIdx < dragSrcIdx ? 'drag-insert-left' : 'drag-insert-right');
+                        }
+                    });
+                    el.addEventListener('dragleave', () => {
+                        el.classList.remove('drag-insert-left', 'drag-insert-right');
+                    });
+                    el.addEventListener('drop', (ev) => {
+                        ev.preventDefault(); ev.stopPropagation();
+                        dropZone.querySelectorAll('.dropped-emoji').forEach(d => d.classList.remove('drag-insert-left', 'drag-insert-right'));
+                        const fromIdx = parseInt(ev.dataTransfer.getData('text/reorder'));
+                        const toIdx = parseInt(el.dataset.idx);
+                        if (!isNaN(fromIdx) && !isNaN(toIdx) && fromIdx !== toIdx) {
+                            const [moved] = state.selectedEmojis.splice(fromIdx, 1);
+                            state.selectedEmojis.splice(toIdx, 0, moved);
+                            updateOven();
+                        }
+                    });
+                });
+            }
+            bakeBtn.disabled = state.selectedEmojis.length === 0;
+
+            // Highlight selected emojis in sliders
+            document.querySelectorAll('.emoji-item').forEach(item => {
+                item.classList.toggle('in-oven', state.selectedEmojis.includes(item.dataset.emoji));
+            });
+        }
+
+        // ---- Theme & Age selectors ----
+        document.getElementById('themePicker').addEventListener('click', e => {
+            if (e.target.classList.contains('selector-pill')) {
+                e.currentTarget.querySelectorAll('.selector-pill').forEach(p => p.classList.remove('selected'));
+                e.target.classList.add('selected');
+                state.selectedTheme = e.target.dataset.theme;
+            }
+        });
+        document.getElementById('agePicker').addEventListener('click', e => {
+            if (e.target.classList.contains('selector-pill')) {
+                e.currentTarget.querySelectorAll('.selector-pill').forEach(p => p.classList.remove('selected'));
+                e.target.classList.add('selected');
+                state.selectedAge = e.target.dataset.age;
+            }
+        });
+
+        // ---- Bake ----
+        const BAKING_MSGS = [
+            { title: 'Mixing ingredients...', sub: 'Adding your emojis to the mix!' },
+            { title: 'Adding magic sparkles...', sub: 'Making it extra special!' },
+            { title: 'Stirring the story pot...', sub: 'Creating wonderful adventures!' },
+            { title: 'Baking in progress...', sub: 'Almost ready!' },
+            { title: 'Adding final touches...', sub: 'Just a moment more!' },
+        ];
+
+        bakeBtn.addEventListener('click', async () => {
+            document.getElementById('pageKitchen').style.display = 'none';
+            document.getElementById('pageBaking').style.display = 'block';
+            document.getElementById('bakingEmojis').textContent = state.selectedEmojis.join(' ');
+
+            let progress = 0;
+            const fill = document.getElementById('bakingProgressFill');
+            const circle = document.getElementById('progressCircle');
+            const titleEl = document.getElementById('bakingTitle');
+            const subEl = document.getElementById('bakingSubtitle');
+            const circum = 2 * Math.PI * 90;
+
+            function updateProgress(pct) {
+                fill.style.width = pct + '%';
+                circle.style.strokeDashoffset = circum - (pct / 100) * circum;
+                const idx = Math.min(Math.floor(pct / 25), BAKING_MSGS.length - 1);
+                titleEl.textContent = BAKING_MSGS[idx].title;
+                subEl.textContent = BAKING_MSGS[idx].sub;
+            }
+
+            const interval = setInterval(() => { if (progress < 90) { progress += 5; updateProgress(progress); } }, 800);
+
+            try {
+                const story = await generateStory(state.selectedEmojis, state.selectedTheme, state.selectedAge, state.storyLanguage);
+                clearInterval(interval);
+                updateProgress(100);
+
+                const category = state.storyType || 'classic';
+                const saved = await saveStory(story, state.selectedEmojis, state.selectedTheme, state.selectedAge, category, state.storyLanguage, state.heroEmotion);
+                setTimeout(() => { window.location.href = `/story.html?id=${saved.id}`; }, 800);
+            } catch (err) {
+                clearInterval(interval);
+                console.error(err);
+                alert('Oops! Something went wrong. Please try again.');
+                document.getElementById('pageBaking').style.display = 'none';
+                document.getElementById('pageKitchen').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -57,6 +57,9 @@ const ConfigSchema = z.object({
         provider: z.enum(['edge', 'coqui']).default('edge'),
         voice: z.string().default('en-US-AnaNeural'),
         pythonPath: z.string().default('python'),
+        sarvam: z.object({
+            apiKey: z.string().optional(),
+        }),
     }),
 
     // Cache
@@ -131,6 +134,9 @@ function parseConfig(): AppConfig {
             provider: process.env.TTS_PROVIDER || 'edge',
             voice: process.env.EDGE_TTS_VOICE || 'en-US-AnaNeural',
             pythonPath: process.env.PYTHON_PATH || 'python',
+            sarvam: {
+                apiKey: process.env.SARVAM_API_KEY,
+            },
         },
 
         cache: {

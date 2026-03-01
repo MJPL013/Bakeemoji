@@ -22,6 +22,7 @@ const GenerateStorySchema = z.object({
     ageGroup: z.enum(['3-5', '6-8', '9-12']).default('6-8'),
     userId: z.string().optional(),
     voicePreference: z.string().optional(),
+    storyLanguage: z.enum(['english', 'hindi', 'hinglish']).default('english'),
 });
 
 export function createApp() {
@@ -104,7 +105,7 @@ export function createApp() {
                 return;
             }
 
-            const { emojis, theme, ageGroup, userId, voicePreference } = validation.data;
+            const { emojis, theme, ageGroup, userId, voicePreference, storyLanguage } = validation.data;
             const socketId = req.headers['x-socket-id'] as string | undefined;
 
             // Create story request
@@ -113,6 +114,7 @@ export function createApp() {
                 emojis,
                 theme,
                 ageGroup: ageGroup as AgeGroup,
+                language: storyLanguage,
                 voicePreference,
             };
 

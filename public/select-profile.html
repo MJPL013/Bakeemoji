@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Who's Reading Today? — Bakeemoji</title>
+    <link rel="icon" type="image/png" href="./32x32favicon.png">
+    <link rel="stylesheet" href="./css/main.css">
+    <link rel="stylesheet" href="./css/components.css">
+</head>
+
+<body>
+    <div class="select-profile-page page-content">
+        <div class="text-center">
+            <div style="font-size:3rem;margin-bottom:.5rem">🧁</div>
+            <h1>Who's reading today?</h1>
+        </div>
+        <div class="profiles-grid" id="profilesGrid">
+            <!-- Filled by JS -->
+        </div>
+    </div>
+
+    <script type="module">
+        import { requireAuth, getCurrentUser, setActiveChildProfile } from './js/auth.js';
+        import { getChildProfiles } from './js/profile.js';
+
+        const session = await requireAuth();
+        if (!session) throw new Error('Not authenticated');
+
+        const user = await getCurrentUser();
+        const children = await getChildProfiles(user.id);
+        const grid = document.getElementById('profilesGrid');
+
+        if (!children || children.length === 0) {
+            window.location.href = '/onboarding.html';
+        }
+
+        grid.innerHTML = children.map(child => `
+      <div class="card card-interactive profile-card" data-id="${child.id}">
+        <div class="avatar-circle avatar-circle-lg" style="background:${child.avatar_color}22;border:3px solid ${child.avatar_color};margin:0 auto .75rem">
+          ${child.avatar_character}
+        </div>
+        <div class="name">${child.name}</div>
+        <div class="age">Age ${child.age}</div>
+      </div>
+    `).join('') + `
+      <a href="/onboarding.html" class="add-profile-card">
+        <div class="plus">+</div>
+        <div class="label">Add Another Child</div>
+      </a>`;
+
+        grid.querySelectorAll('.profile-card').forEach(card => {
+            card.addEventListener('click', () => {
+                setActiveChildProfile(card.dataset.id);
+                window.location.href = '/home.html';
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -12,6 +12,7 @@ import { OllamaLLMProvider } from '../providers/OllamaLLMProvider.js';
 import { GeminiImageProvider } from '../providers/GeminiImageProvider.js';
 import { HuggingFaceImageProvider } from '../providers/HuggingFaceImageProvider.js';
 import { EdgeTTSProvider } from '../providers/EdgeTTSProvider.js';
+import { SarvamTTSProvider } from '../providers/SarvamTTSProvider.js';
 import { logger } from '../logging/logger.js';
 
 /**
@@ -100,6 +101,22 @@ export function createTTSProvider(): ITTSProvider {
 }
 
 /**
+ * Create Sarvam AI TTS provider for Indian languages
+ */
+export function createSarvamTTSProvider(): ITTSProvider | null {
+    const config = getConfig();
+    const apiKey = config.tts.sarvam?.apiKey;
+
+    if (!apiKey || apiKey === 'your_sarvam_api_key_here') {
+        logger.warn('Sarvam API key not configured — Hindi/Hinglish TTS will fall back to Edge TTS');
+        return null;
+    }
+
+    logger.info('Creating Sarvam AI TTS provider for Indian languages');
+    return new SarvamTTSProvider(apiKey);
+}
+
+/**
  * Create a fallback LLM provider (for retry logic)
  */
 export function createFallbackLLMProvider(): ILLMProvider | null {
@@ -119,13 +136,14 @@ export function createFallbackLLMProvider(): ILLMProvider | null {
     }
 
     // If using Ollama and have Gemini key, use Gemini as fallback
-    if (config.llm.provider === 'ollama' && config.llm.gemini.apiKey) {
-        logger.info('Creating Gemini as fallback LLM provider');
-        return new GeminiLLMProvider(
-            config.llm.gemini.apiKey,
-            config.llm.gemini.model
-        );
-    }
+    // TEMPORARILY DISABLED for local testing
+    // if (config.llm.provider === 'ollama' && config.llm.gemini.apiKey) {
+    //     logger.info('Creating Gemini as fallback LLM provider');
+    //     return new GeminiLLMProvider(
+    //         config.llm.gemini.apiKey,
+    //         config.llm.gemini.model
+    //     );
+    // }
 
     return null;
 }
